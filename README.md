@@ -19,14 +19,12 @@
   <img src="docs/assets/deskify-tui-apps.png" alt="Deskify terminal interface showing installed apps and details" width="90%" />
 </p>
 
-<p align="center"><sub>Deskify TUI with illustrative app data.</sub></p>
-
 <p align="center">
-  <img src="docs/assets/chat-kde.png" alt="Deskify app window running chat.com on KDE Plasma" width="49%" />
-  <img src="docs/assets/chat-launcher-kde.png" alt="Deskify app visible in KDE launcher" width="49%" />
+  <a href="docs/assets/deskify-tui-create.png"><img src="docs/assets/deskify-tui-create.png" alt="Deskify create form with User-Agent presets" width="49%" /></a>
+  <a href="docs/assets/deskify-tui-doctor.png"><img src="docs/assets/deskify-tui-doctor.png" alt="Deskify Doctor view with system checks and guidance" width="49%" /></a>
 </p>
 
-<p align="center"><sub>Desktop integration: KDE Plasma on Arch Linux.</sub></p>
+<p align="center"><sub>Apps · Create · Doctor — actual TUI rendering with illustrative data. Click to enlarge.</sub></p>
 
 ---
 
@@ -305,16 +303,6 @@ override the palette; `NO_COLOR` disables color output.
 
 The TUI is currently an alpha feature. See the [design and release checklist](docs/tui-design.md)
 for the remaining validation before public release.
-
-<p align="center">
-  <img src="docs/assets/deskify-tui-create.png" alt="Deskify create form with User-Agent presets" width="90%" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/deskify-tui-doctor.png" alt="Deskify Doctor view with system checks and guidance" width="90%" />
-</p>
-
-<p align="center"><sub>TUI screens rendered from the application with illustrative data.</sub></p>
 
 ### Creating an App (`build`)
 The `build` subcommand requires a `--url` and a `--name`.
