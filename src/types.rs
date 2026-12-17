@@ -110,6 +110,8 @@ pub enum Commands {
         verbose: bool,
     },
     Doctor,
+    /// Open the interactive terminal interface.
+    Tui,
     Remove {
         id: String,
     },

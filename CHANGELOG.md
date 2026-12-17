@@ -7,11 +7,30 @@ and this project follows early MVP/alpha versioning (e.g. `v0.1.1-alpha.2`).
 
 ## [Unreleased]
 
+## [v0.1.1-alpha.4] - 2026-12-17
+
 ### Changed
+- Cancel a running Tauri build on TUI `Ctrl+C` or termination signals and
+  restore the terminal after the operation stops.
+- Doctor reports a blocking failure only when neither Chromium nor a complete
+  Tauri toolchain is available.
+- Prepare a replacement app before removing an installed one during `update`.
+- Restore the previous app files when an update fails during installation; retain Chromium profiles across backend changes.
+- Stage update files beside their targets and recover interrupted updates from a persistent journal on the next CLI run.
+- Use centralized XDG paths for removal and report icon, profile, and metadata I/O failures.
+- Add a development roadmap with equal support for Chromium and Tauri.
 - Updated documentation to describe Chromium as the default backend consistently.
 - `doctor` now treats `cargo tauri` as optional unless the user chooses `--backend tauri`.
 
 ### Added
+- Added a TUI About view with version, build type, author, license, and a
+  copyable GitHub link.
+- Added User-Agent presets and custom input to the TUI create/edit form, with
+  the exact value shown before installation.
+- Added installed paths in TUI app details, actionable Doctor guidance,
+  Activity log filtering and copying, and a light terminal palette.
+- Added an alpha terminal interface for app discovery, creation, editing,
+  removal, diagnostics, and build progress (`deskify tui`, or `deskify` in a terminal).
 - Added `deskify update` disable flags for persisted boolean options:
   - `--no-fullscreen`
   - `--decorations`
@@ -19,6 +38,8 @@ and this project follows early MVP/alpha versioning (e.g. `v0.1.1-alpha.2`).
 - Added tests for update boolean option resolution and icon link parsing.
 
 ### Fixed
+- Show clear next actions after a TUI build or update and allow launching the
+  completed app directly from Activity. Remove the duplicate success message.
 - Icon discovery now accepts `<link>` tags where `href` appears before `rel`.
 
 ## [v0.1.1-alpha.2] - 2026-05-28

@@ -8,14 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to publish to AUR (e.g. v0.1.0-alpha.8)"
+        description: "Tag to publish to AUR (e.g. v0.1.1-alpha.4)"
         required: true
         type: string
-
-  # Fallback / manueller Trigger (z.B. Re-Release oder manuelles Nachpushen)
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: read

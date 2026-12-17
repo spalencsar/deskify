@@ -1,8 +1,13 @@
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::fs;
+use std::io::{BufRead, BufReader, Read};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::time::Duration;
 
 use crate::types::BuildArgs;
 
@@ -117,7 +122,15 @@ fn main() {
     Ok(())
 }
 
-pub fn build_project(project_dir: &Path) -> Result<PathBuf> {
+/// Builds the generated project and streams compiler output to a progress sink.
+pub fn build_project_with_progress(
+    project_dir: &Path,
+    mut progress: impl FnMut(&str),
+    cancel: Option<&AtomicBool>,
+) -> Result<PathBuf> {
+    if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+        anyhow::bail!("Operation cancelled");
+    }
     let tauri_check = Command::new("cargo")
         .arg("tauri")
         .arg("--version")
@@ -130,14 +143,37 @@ pub fn build_project(project_dir: &Path) -> Result<PathBuf> {
         ));
     }
 
-    println!("Building native app (this may take a few minutes the first time)...");
+    progress("Building native app (this may take a few minutes the first time)...");
 
-    let status = Command::new("cargo")
+    let mut child = Command::new("cargo")
         .arg("tauri")
         .arg("build")
         .current_dir(project_dir)
-        .status()
+        .process_group(0)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .context("Failed to execute `cargo tauri build`")?;
+    let (sender, receiver) = mpsc::channel();
+    if let Some(stdout) = child.stdout.take() {
+        forward_lines(stdout, sender.clone());
+    }
+    if let Some(stderr) = child.stderr.take() {
+        forward_lines(stderr, sender.clone());
+    }
+    drop(sender);
+    loop {
+        if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+            stop_build_process_group(&mut child)?;
+            anyhow::bail!("Operation cancelled");
+        }
+        match receiver.recv_timeout(Duration::from_millis(100)) {
+            Ok(line) => progress(&line),
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+    }
+    let status = child.wait().context("Failed to wait for Tauri build")?;
 
     if !status.success() {
         return Err(anyhow::anyhow!("Tauri build completed with an error"));
@@ -145,7 +181,10 @@ pub fn build_project(project_dir: &Path) -> Result<PathBuf> {
 
     let bin_path = project_dir.join("target/release/deskify-app");
     if bin_path.exists() {
-        println!("Successfully built binary at {:?}", bin_path);
+        progress(&format!(
+            "Successfully built binary at {}",
+            bin_path.display()
+        ));
         Ok(bin_path)
     } else {
         Err(anyhow::anyhow!(
@@ -153,6 +192,29 @@ pub fn build_project(project_dir: &Path) -> Result<PathBuf> {
             bin_path
         ))
     }
+}
+
+fn stop_build_process_group(child: &mut std::process::Child) -> Result<()> {
+    let pid = i32::try_from(child.id()).context("Invalid Tauri build process ID")?;
+    // The CLI and the Cargo build it starts share this dedicated process group.
+    unsafe { libc::kill(-pid, libc::SIGTERM) };
+    for _ in 0..10 {
+        if child.try_wait()?.is_some() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    unsafe { libc::kill(-pid, libc::SIGKILL) };
+    child.wait()?;
+    Ok(())
+}
+
+fn forward_lines(stream: impl Read + Send + 'static, sender: mpsc::Sender<String>) {
+    std::thread::spawn(move || {
+        for line in BufReader::new(stream).lines().map_while(Result::ok) {
+            let _ = sender.send(line);
+        }
+    });
 }
 
 #[cfg(test)]

@@ -1,9 +1,10 @@
 [package]
 name = "deskify"
-version = "0.1.1-alpha.3"
+version = "0.1.1-alpha.4"
 edition = "2024"
 rust-version = "1.95"
-description = "Turn websites into first-class Linux desktop applications using Tauri and the system WebView"
+description = "Turn websites into Linux desktop apps using Chromium or the system WebView"
+authors = ["Sebastian Palencsar"]
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/spalencsar/deskify"
@@ -13,11 +14,15 @@ categories = ["command-line-utilities", "gui"]
 [dependencies]
 anyhow = "1.0.102"
 clap = { version = "4.5.60", features = ["derive"] }
+crossterm = "0.29"
 directories = "6.0.0"
 image = "0.25.9"
+libc = "0.2.191"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 regex = "1.12.3"
 serde = { version = "1.0.218", features = ["derive"] }
 serde_json = "1.0.149"
+signal-hook = "0.3.18"
 tempfile = "3.25.0"
 ureq = "2.9"
 url = "2.5.8"

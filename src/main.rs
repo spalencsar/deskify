@@ -4,96 +4,20 @@ mod desktop;
 mod doctor;
 mod icon;
 mod install;
+mod lifecycle;
 mod tauri;
+mod transaction;
+mod tui;
 mod types;
 mod validation;
 mod xdg;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use clap::Parser;
-use tempfile::tempdir;
+use std::io::IsTerminal;
 
 use types::{Backend, BuildArgs, Cli, Commands, ProfileScope};
 use validation::sanitize_app_id;
-
-fn execute_build(args: &BuildArgs, dry_run: bool, print_config: bool) -> Result<()> {
-    if print_config {
-        app::print_generated_config(args)?;
-        return Ok(());
-    }
-    if dry_run {
-        app::print_build_plan("Build", args, None);
-        return Ok(());
-    }
-
-    match args.backend {
-        Backend::Tauri => {
-            app::warn_tauri_backend();
-
-            println!(
-                "Generating native app '{}' for URL: {}",
-                args.name, args.url
-            );
-
-            let dir = tempdir().context("Failed to create temporary directory for building")?;
-            println!("Scaffolding Tauri project in {:?}", dir.path());
-
-            let temp_icon = dir.path().join("icon.png");
-            icon::fetch_or_create_icon(&args.url, args.icon.as_ref(), &temp_icon)?;
-            tauri::generate_project(args, dir.path(), &temp_icon)?;
-
-            let bin_path = match tauri::build_project(dir.path()) {
-                Ok(path) => path,
-                Err(e) => {
-                    let _ = dir.keep();
-                    return Err(e.context("Project architecture failed to compile"));
-                }
-            };
-
-            install::install_tauri_app(args, &bin_path, &temp_icon)?;
-            app::write_app_config_from_args(args)?;
-            Ok(())
-        }
-        Backend::Chromium => {
-            println!(
-                "Installing Chromium app '{}' for URL: {}",
-                args.name, args.url
-            );
-            let icon_temp_dir =
-                tempdir().context("Failed to create temporary directory for icon")?;
-            let temp_icon = icon_temp_dir.path().join("icon.png");
-            icon::fetch_or_create_icon(&args.url, args.icon.as_ref(), &temp_icon)?;
-            install::install_chromium_app(args, &temp_icon)?;
-            app::write_app_config_from_args(args)?;
-            Ok(())
-        }
-    }
-}
-
-fn execute_update(id: &str, args: &BuildArgs, dry_run: bool, print_config: bool) -> Result<()> {
-    validation::validate_remove_id(id)?;
-
-    if print_config {
-        app::print_generated_config(args)?;
-        return Ok(());
-    }
-    if dry_run {
-        app::print_build_plan("Update", args, Some(id));
-        println!(
-            "- Update action: remove existing app '{}' and reinstall",
-            id
-        );
-        return Ok(());
-    }
-
-    println!("Updating app '{}' -> '{}' ({})", id, args.name, args.url);
-    let remove_profile = match args.backend {
-        Backend::Chromium => false,
-        Backend::Tauri => true,
-    };
-    app::remove_app_with_options(id, remove_profile)?;
-    execute_build(args, false, false)
-}
 
 fn resolve_update_bool(
     enable: Option<bool>,
@@ -118,7 +42,29 @@ fn resolve_update_bool(
 }
 
 fn main() -> Result<()> {
+    if std::env::args_os().len() == 1
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+    {
+        transaction::lock_and_recover(false)?;
+        return tui::run();
+    }
     let cli = Cli::parse();
+    let mutates_files = match &cli.command {
+        Commands::Build {
+            dry_run,
+            print_config,
+            ..
+        }
+        | Commands::Update {
+            dry_run,
+            print_config,
+            ..
+        } => !*dry_run && !*print_config,
+        Commands::Remove { .. } => true,
+        Commands::List { .. } | Commands::Doctor | Commands::Tui => false,
+    };
+    let _transaction_lock = transaction::lock_and_recover(mutates_files)?;
 
     match cli.command {
         Commands::Build {
@@ -153,13 +99,17 @@ fn main() -> Result<()> {
                 browser_bin,
                 profile_scope,
             };
-            execute_build(&args, dry_run, print_config)?;
+            lifecycle::execute_build(&args, dry_run, print_config)?;
         }
         Commands::List { verbose } => {
             app::list_apps_with_options(verbose)?;
         }
         Commands::Doctor => {
             doctor::run_doctor()?;
+        }
+        Commands::Tui => {
+            drop(_transaction_lock);
+            tui::run()?;
         }
         Commands::Remove { id } => {
             app::remove_app_with_options(&id, true)?;
@@ -277,7 +227,7 @@ fn main() -> Result<()> {
                 browser_bin: resolved_browser_bin,
                 profile_scope: resolved_profile_scope,
             };
-            execute_update(&id, &args, dry_run, print_config)?;
+            lifecycle::execute_update(&id, &args, dry_run, print_config)?;
         }
     }
 

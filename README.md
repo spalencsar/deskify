@@ -1,8 +1,8 @@
 <h1 align="center">deskify</h1>
 
 <p align="center">
-  <b>Turn websites into first-class Linux desktop applications with Rust, Tauri, and the system WebView.</b><br>
-  Build native-feeling, standalone web app wrappers with CLI-first Linux integration.
+  <b>Turn websites into Linux desktop applications with Chromium or the system WebView.</b><br>
+  Build desktop-integrated web apps with a CLI-first workflow.
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Language-Rust-orange?style=flat-square" alt="Written in Rust" />
   <img src="https://img.shields.io/badge/Powered_by-Tauri_v2-grey?style=flat-square" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Status-Alpha-yellow?style=flat-square" alt="Alpha status" />
-  <img src="https://img.shields.io/badge/Tests-43-green?style=flat-square" alt="43 unit tests" />
+  <img src="https://img.shields.io/badge/Tests-53-green?style=flat-square" alt="53 tests" />
   <img src="https://img.shields.io/github/v/release/spalencsar/deskify?include_prereleases&sort=semver&label=Latest%20Release&style=flat-square" alt="Latest release" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT license" />
 </p>
@@ -64,7 +64,7 @@ Web apps are now core tools, but Linux desktops still treat them like second-cla
 - PWAs help in some browsers, but desktop integration is inconsistent across environments.
 - The original [Nativefier](https://github.com/nativefier/nativefier) proved the need, but it is now unmaintained.
 
-`deskify` takes a Linux-first approach: it turns a website into a native-feeling desktop app using [Tauri](https://tauri.app/) and the system webview (for example `webkit2gtk`) instead of bundling a full browser engine per app.
+`deskify` takes a Linux-first approach: it creates a desktop app using an installed Chromium-based browser or [Tauri](https://tauri.app/) with the system WebView (for example `webkit2gtk`).
 
 ## Problem Fit (Why Deskify vs. Other Approaches)
 
@@ -105,7 +105,7 @@ Deskify intentionally does not aim to:
 - **Build model:** For the Tauri backend, `deskify` compiles the wrapper locally on your machine.
 - **Why this MVP design:** Simpler debugging, isolated failures, low contributor complexity.
 - **Tradeoff:** The Tauri backend requires system dependencies and can take significant time to build.
-- **Test coverage:** 43 unit tests covering desktop entry escaping, Tauri config generation, validation, Chromium backend, icon discovery, update option resolution, and app config serialization. Tests are distributed across modules.
+- **Test coverage:** 50 unit tests and 3 integration tests covering desktop entry escaping, Tauri config generation, validation, Chromium backend, icon discovery, interrupted update recovery, app config serialization, backend diagnostics, and TUI behavior.
 - **Recent Development:** In recent alpha releases, the project has undergone significant internal improvements (new centralized XDG module in `src/xdg.rs` and tests moved out of `main.rs`) to increase long-term maintainability.
 
 ### MVP Architecture (Today)
@@ -137,6 +137,10 @@ The **Tauri backend** generates and compiles a small native wrapper per app usin
 ## Where Deskify Is Going
 
 Deskify aims to make web applications **first-class Linux desktop applications**.
+
+The [development roadmap](docs/roadmap.md) sets out the next steps for
+reliability, equal support for both backends, and a measured shared-runtime
+decision.
 
 Planned evolution (direction, not promise):
 
@@ -208,7 +212,7 @@ An AUR package is available (prebuilt binary package):
 yay -S deskify-bin
 ```
 
-⚠️ The AUR package tracks **alpha** tags (`v0.1.0-alpha.N`). Expect occasional breaking changes during early development.
+⚠️ The AUR package tracks **alpha** tags (`v0.1.1-alpha.N`). Expect occasional breaking changes during early development.
 
 ### Option B: Build from source (Tauri mode)
 
@@ -267,6 +271,38 @@ cargo install --path .
 ---
 
 ## 🛠️ Usage
+
+### Interactive terminal interface
+
+Run `deskify` in a terminal to open the interactive app manager. You can also
+start it explicitly with `deskify tui`. Existing subcommands remain available
+for scripts and automation.
+
+The interface opens on installed apps. Press `n` to create an app, choose
+Chromium or Tauri in the form, review the settings, and follow installation
+progress in the Activity screen. Use `l` to launch, `e` to edit, `x` to
+remove, `/` to search, `d` for system diagnostics, and `?` for keyboard
+help. The interface requires a terminal of at least 60 columns by 18 rows.
+Press `i` on the Apps or Doctor screen for About, which shows the installed
+version, build type, author, license, and GitHub repository. Press `c` there
+to copy the repository link.
+In the create/edit form, the User-Agent field offers the browser default,
+Windows Chrome, Android Chrome, iPhone Safari, and a custom value. Use the
+arrow keys to switch presets or type a custom value. The review screen shows
+the exact value before installation. Presets contain fixed browser versions
+and may need updating; changing a User-Agent does not change the browser
+engine. The browser default is recommended unless a website requires an
+override.
+After installation, the result panel offers `Enter` to view the new app,
+`l` to launch it immediately, and `q` to leave Deskify.
+App details include installed file paths. In Doctor, select a check with the
+arrow keys to see its remedy and press `p` to view XDG locations. In Activity,
+press `/` to filter log lines and `c` to copy the full log (`wl-copy` or
+`xclip` is required). Set `DESKIFY_THEME=light` or `DESKIFY_THEME=dark` to
+override the palette; `NO_COLOR` disables color output.
+
+The TUI is currently an alpha feature. See the [design and release checklist](docs/tui-design.md)
+for the remaining validation before public release.
 
 ### Creating an App (`build`)
 The `build` subcommand requires a `--url` and a `--name`.
@@ -417,6 +453,7 @@ deskify update chat --url "https://chat.com" --name "Chat" --no-decorations
 Deskify persists app metadata under `~/.local/share/deskify/apps/<id>.json`. With persisted metadata, `update` can be used without `--url`.
 If an older app has no metadata yet, provide `--url` once (or rebuild once) to migrate it.
 `update <id>` keeps the existing internal ID stable even if you change the display name.
+If installing the replacement fails, Deskify attempts to restore the previous app files. If the process is interrupted, the next Deskify command recovers the update from its journal. An isolated Chromium profile remains available when switching backends; `remove` deletes it.
 Boolean options from saved metadata can be turned off explicitly:
 
 ```bash
@@ -469,10 +506,10 @@ Expected: clean validation error and no unintended file deletion.
 
 ## 🏷️ Versioning & GitHub Releases (MVP)
 
-- Recommended tag format during MVP: `v0.1.0-alpha.N`
+- Recommended tag format during MVP: `v0.1.1-alpha.N`
 - GitHub Releases publish a Linux `deskify` CLI binary on tags (`v*`)
 
-For the latest alpha, see GitHub Releases (and continue with `v0.1.0-alpha.N` for follow-up releases).
+For the latest alpha, see GitHub Releases (and continue with `v0.1.1-alpha.N` for follow-up releases).
 
 ---
 

@@ -4,6 +4,7 @@ use regex::Regex;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::time::Duration;
 use url::Url;
 
 pub fn write_rgba_png(img: DynamicImage, output_path: &Path) -> Result<()> {
@@ -16,7 +17,7 @@ pub fn write_rgba_png(img: DynamicImage, output_path: &Path) -> Result<()> {
 }
 
 pub fn download_icon_from_url(icon_url: &str, output_path: &Path) -> Result<bool> {
-    let response = match ureq::get(icon_url).call() {
+    let response = match ureq::get(icon_url).timeout(Duration::from_secs(10)).call() {
         Ok(resp) => resp,
         Err(_) => return Ok(false),
     };
@@ -70,7 +71,9 @@ pub fn try_download_site_icon(website_url: &str, output_path: &Path) -> Result<b
     };
 
     let mut html = String::new();
-    if let Ok(response) = ureq::get(website_url).call()
+    if let Ok(response) = ureq::get(website_url)
+        .timeout(Duration::from_secs(10))
+        .call()
         && response.into_reader().read_to_string(&mut html).is_ok()
     {
         for icon_url in extract_icon_candidates_from_html(&base_url, &html) {
@@ -115,7 +118,6 @@ pub fn fetch_or_create_icon(
     if let Ok(parsed_url) = Url::parse(website_url)
         && let Some(host) = parsed_url.host_str()
     {
-        println!("Falling back to Google favicon API for {}...", host);
         let api_url = format!("https://www.google.com/s2/favicons?domain={}&sz=128", host);
         if download_icon_from_url(&api_url, output_path)? {
             return Ok(());
