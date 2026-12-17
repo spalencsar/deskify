@@ -10,21 +10,23 @@
   <img src="https://img.shields.io/badge/Language-Rust-orange?style=flat-square" alt="Written in Rust" />
   <img src="https://img.shields.io/badge/Powered_by-Tauri_v2-grey?style=flat-square" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Status-Alpha-yellow?style=flat-square" alt="Alpha status" />
-  <img src="https://img.shields.io/badge/Tests-53-green?style=flat-square" alt="53 tests" />
+  <img src="https://img.shields.io/badge/Tests-55-green?style=flat-square" alt="55 tests" />
   <img src="https://img.shields.io/github/v/release/spalencsar/deskify?include_prereleases&sort=semver&label=Latest%20Release&style=flat-square" alt="Latest release" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT license" />
 </p>
+
+<p align="center">
+  <img src="docs/assets/deskify-tui-apps.png" alt="Deskify terminal interface showing installed apps and details" width="90%" />
+</p>
+
+<p align="center"><sub>Deskify TUI with illustrative app data.</sub></p>
 
 <p align="center">
   <img src="docs/assets/chat-kde.png" alt="Deskify app window running chat.com on KDE Plasma" width="49%" />
   <img src="docs/assets/chat-launcher-kde.png" alt="Deskify app visible in KDE launcher" width="49%" />
 </p>
 
-<p align="center">
-  <img src="docs/assets/deskify-list-terminal.png" alt="deskify list terminal output" width="80%" />
-</p>
-
-<p align="center"><sub>Screenshots: KDE Plasma on Arch Linux (alpha MVP workflow).</sub></p>
+<p align="center"><sub>Desktop integration: KDE Plasma on Arch Linux.</sub></p>
 
 ---
 
@@ -105,7 +107,7 @@ Deskify intentionally does not aim to:
 - **Build model:** For the Tauri backend, `deskify` compiles the wrapper locally on your machine.
 - **Why this MVP design:** Simpler debugging, isolated failures, low contributor complexity.
 - **Tradeoff:** The Tauri backend requires system dependencies and can take significant time to build.
-- **Test coverage:** 50 unit tests and 3 integration tests covering desktop entry escaping, Tauri config generation, validation, Chromium backend, icon discovery, interrupted update recovery, app config serialization, backend diagnostics, and TUI behavior.
+- **Test coverage:** 52 unit tests and 3 integration tests covering desktop entry escaping, Tauri config generation, validation, Chromium backend, icon discovery, interrupted update recovery, app config serialization, backend diagnostics, and TUI behavior.
 - **Recent Development:** In recent alpha releases, the project has undergone significant internal improvements (new centralized XDG module in `src/xdg.rs` and tests moved out of `main.rs`) to increase long-term maintainability.
 
 ### MVP Architecture (Today)
@@ -303,6 +305,16 @@ override the palette; `NO_COLOR` disables color output.
 
 The TUI is currently an alpha feature. See the [design and release checklist](docs/tui-design.md)
 for the remaining validation before public release.
+
+<p align="center">
+  <img src="docs/assets/deskify-tui-create.png" alt="Deskify create form with User-Agent presets" width="90%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/deskify-tui-doctor.png" alt="Deskify Doctor view with system checks and guidance" width="90%" />
+</p>
+
+<p align="center"><sub>TUI screens rendered from the application with illustrative data.</sub></p>
 
 ### Creating an App (`build`)
 The `build` subcommand requires a `--url` and a `--name`.

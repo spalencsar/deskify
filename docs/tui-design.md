@@ -149,4 +149,5 @@ log. The dark and light palettes can be selected with `DESKIFY_THEME`;
 checks. Measured text contrast against the panel is 13.4:1 in dark mode and
 15.3:1 in light mode; muted text exceeds 6:1 in both. The final visual review
 should check focus and spacing in actual Foot and Alacritty windows and capture
-finished screens for the README.
+finished screens in real terminal windows. The README now includes rendered
+captures from the actual Ratatui interface with illustrative data.

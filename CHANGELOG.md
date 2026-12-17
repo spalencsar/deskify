@@ -7,6 +7,9 @@ and this project follows early MVP/alpha versioning (e.g. `v0.1.1-alpha.2`).
 
 ## [Unreleased]
 
+### Documentation
+- Added current TUI screenshots for Apps, Create, and Doctor to the README.
+
 ## [v0.1.1-alpha.4] - 2026-12-17
 
 ### Changed
